@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1628">
+<title>AI Smart Guardian</title>
+<link rel="manifest" href="#" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Orbitron:wght@700;900&display=swap');
+
+  :root {
+    --bg-dark: #0a1628;
+    --bg-card: #0f2040;
+    --bg-card2: #132850;
+    --accent-blue: #1e90ff;
+    --accent-cyan: #00d4ff;
+    --accent-green: #00e676;
+    --accent-orange: #ff9800;
+    --accent-red: #ff1744;
+    --accent-yellow: #ffeb3b;
+    --text-primary: #ffffff;
+    --text-secondary: #94b4d4;
+    --border: rgba(30,144,255,0.2);
+    --glow-blue: 0 0 20px rgba(30,144,255,0.4);
+    --glow-green: 0 0 20px rgba(0,230,118,0.4);
+    --glow-red: 0 0 30px rgba(255,23,68,0.6);
+    --radius: 20px;
+    --radius-lg: 28px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ===== SCREEN SYSTEM ===== */
+  .screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    animation: fadeIn 0.35s ease;
+  }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ===== NAV BAR ===== */
+  .nav-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(10,22,40,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 1000;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 12px 4px 10px;
+    cursor: pointer; gap: 4px;
+    transition: all 0.2s;
+  }
+  .nav-item.active .nav-icon { color: var(--accent-cyan); }
+  .nav-item.active .nav-label { color: var(--accent-cyan); }
+  .nav-icon { font-size: 22px; color: var(--text-secondary); }
+  .nav-label { font-size: 10px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.5px; }
+
+  /* ===== SCROLLABLE CONTENT ===== */
+  .content {
+    padding: 16px 16px 100px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* ===== HEADER ===== */
+  .page-header {
+    padding: 20px 16px 8px;
+    text-align: center;
+  }
+  .page-header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: var(--accent-cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .page-header p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 800;
+    color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  /* ===== STATUS BADGE ===== */
+  .status-badge {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    border: 2px solid var(--accent-green);
+    box-shadow: var(--glow-green);
+    transition: all 0.4s;
+  }
+  .status-badge.unstable {
+    border-color: var(--accent-orange);
+    box-shadow: 0 0 20px rgba(255,152,0,0.4);
+  }
+  .status-badge.fall {
+    border-color: var(--accent-red);
+    box-shadow: var(--glow-red);
+    animation: statusPulse 0.8s infinite;
+  }
+  @keyframes statusPulse {
+    0%,100% { box-shadow: 0 0 20px rgba(255,23,68,0.4); }
+    50% { box-shadow: 0 0 50px rgba(255,23,68,0.9); }
+  }
+  .status-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 12px var(--accent-green);
+    animation: dotPulse 2s infinite;
+    flex-shrink: 0;
+  }
+  .status-dot.unstable { background: var(--accent-orange); box-shadow: 0 0 12px var(--accent-orange); }
+  .status-dot.fall { background: var(--accent-red); box-shadow: 0 0 12px var(--accent-red); animation: dotFast 0.4s infinite; }
+  @keyframes dotPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  @keyframes dotFast { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .status-text-wrap { flex: 1; }
+  .status-label { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+  .status-value { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; color: var(--accent-green); }
+  .status-value.unstable { color: var(--accent-orange); }
+  .status-value.fall { color: var(--accent-red); }
+
+  /* ===== BIG BUTTONS ===== */
+  .btn-primary {
+    width: 100%;
+    padding: 22px 20px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px; font-weight: 900;
+    border: none; border-radius: var(--radius-lg);
+    cursor: pointer; letter-spacing: 0.5px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #1e90ff, #00d4ff);
+    color: #fff;
+    box-shadow: 0 8px 30px rgba(30,144,255,0.4);
+  }
+  .btn-start:active { transform: scale(0.97); }
+  .btn-stop {
+    background: linear-gradient(135deg, #ff5722, #ff1744);
+    color: #fff;
+    box-shadow: 0 8px 30px rgba(255,23,68,0.4);
+  }
+  .btn-emergency {
+    background: linear-gradient(135deg, #ff1744, #b71c1c);
+    color: #fff;
+    box-shadow: var(--glow-red);
+    font-size: 22px;
+  }
+  .btn-ok {
+    background: linear-gradient(135deg, #00e676, #00c853);
+    color: #111;
+    box-shadow: var(--glow-green);
+    font-size: 24px; padding: 26px;
+  }
+  .btn-secondary {
+    width: 100%; padding: 16px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: 'Nunito', sans-serif;
+    font-size: 17px; font-weight: 800;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-secondary:active { opacity: 0.7; }
+  .btn-sim {
+    background: linear-gradient(135deg, #6200ea, #aa00ff);
+    border: none;
+    box-shadow: 0 6px 20px rgba(98,0,234,0.4);
+    color: #fff;
+  }
+
+  /* ===== ACCEL DISPLAY ===== */
+  .accel-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .accel-item {
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    padding: 16px 10px;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: border-color 0.3s;
+  }
+  .accel-item.spike { border-color: var(--accent-red); background: rgba(255,23,68,0.1); }
+  .accel-axis { font-size: 12px; color: var(--text-secondary); font-weight: 800; letter-spacing: 2px; }
+  .accel-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px; font-weight: 700;
+    color: var(--accent-cyan);
+    margin-top: 4px;
+  }
+  .accel-unit { font-size: 10px; color: var(--text-secondary); }
+
+  /* ===== MAGNITUDE BAR ===== */
+  .mag-bar-wrap { margin-top: 12px; }
+  .mag-label { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .mag-bar-bg {
+    height: 12px; background: var(--bg-card2);
+    border-radius: 999px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .mag-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+    transition: width 0.2s, background 0.3s;
+    width: 0%;
+  }
+  .mag-bar-fill.warn { background: linear-gradient(90deg, var(--accent-orange), #ff5722); }
+  .mag-bar-fill.danger { background: linear-gradient(90deg, var(--accent-red), #ff1744); }
+
+  /* ===== CHART ===== */
+  .chart-wrap {
+    height: 100px; position: relative;
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  #accelChart { width: 100%; height: 100%; }
+
+  /* ===== AI RISK ===== */
+  .risk-meter {
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 8px;
+  }
+  .risk-row { display: flex; align-items: center; gap: 10px; }
+  .risk-label { font-size: 13px; color: var(--text-secondary); font-weight: 700; width: 90px; flex-shrink: 0; }
+  .risk-bar-bg {
+    flex: 1; height: 10px; background: var(--bg-dark);
+    border-radius: 999px; overflow: hidden;
+  }
+  .risk-bar-fill {
+    height: 100%; border-radius: 999px;
+    transition: width 0.5s, background 0.5s;
+    background: var(--accent-green);
+  }
+  .risk-val { font-size: 13px; font-weight: 900; width: 36px; text-align: right; }
+
+  /* ===== ALERTS LIST ===== */
+  .alert-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-icon-wrap {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .alert-icon-wrap.fall { background: rgba(255,23,68,0.15); }
+  .alert-icon-wrap.pred { background: rgba(255,152,0,0.15); }
+  .alert-icon-wrap.cancel { background: rgba(0,230,118,0.15); }
+  .alert-info { flex: 1; }
+  .alert-type { font-size: 14px; font-weight: 800; }
+  .alert-type.fall { color: var(--accent-red); }
+  .alert-type.pred { color: var(--accent-orange); }
+  .alert-type.cancel { color: var(--accent-green); }
+  .alert-time { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .alert-loc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* ===== EMERGENCY OVERLAY ===== */
+  #emergencyScreen {
+    background: #0d0000;
+    z-index: 9000;
+  }
+  .emergency-bg {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 30px 20px;
+    gap: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .emergency-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(255,23,68,0.15) 0%, transparent 70%);
+    animation: emergencyPulse 1s infinite;
+  }
+  @keyframes emergencyPulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+  .emergency-icon { font-size: 80px; animation: shake 0.4s infinite; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}
+  }
+  .emergency-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px; font-weight: 900;
+    color: var(--accent-red);
+    text-align: center;
+    text-shadow: 0 0 40px rgba(255,23,68,0.8);
+    line-height: 1.2;
+  }
+  .emergency-subtitle {
+    font-size: 18px; color: #ffcdd2;
+    text-align: center; font-weight: 700;
+  }
+  .countdown-ring {
+    position: relative;
+    width: 140px; height: 140px;
+  }
+  .countdown-ring svg { transform: rotate(-90deg); }
+  .countdown-ring circle.bg { fill: none; stroke: rgba(255,23,68,0.2); stroke-width: 8; }
+  .countdown-ring circle.prog {
+    fill: none; stroke: var(--accent-red);
+    stroke-width: 8; stroke-linecap: round;
+    stroke-dasharray: 377; stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear;
+    filter: drop-shadow(0 0 8px var(--accent-red));
+  }
+  .countdown-num {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 48px; font-weight: 900;
+    color: var(--accent-red);
+  }
+  .emergency-msg {
+    font-size: 15px; color: var(--text-secondary);
+    text-align: center; line-height: 1.6;
+    background: rgba(255,23,68,0.1);
+    border: 1px solid rgba(255,23,68,0.3);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  /* ===== GPS / MAP ===== */
+  .map-placeholder {
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    height: 220px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; position: relative; overflow: hidden;
+  }
+  .map-placeholder::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(30,144,255,0.05) 30px, rgba(30,144,255,0.05) 31px),
+      repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(30,144,255,0.05) 30px, rgba(30,144,255,0.05) 31px);
+  }
+  .map-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    box-shadow: 0 0 0 6px rgba(0,212,255,0.3);
+    animation: mapPulse 2s infinite;
+    z-index: 1;
+  }
+  @keyframes mapPulse {
+    0%,100%{ box-shadow: 0 0 0 6px rgba(0,212,255,0.3); }
+    50%{ box-shadow: 0 0 0 14px rgba(0,212,255,0.1); }
+  }
+  .map-coords { font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--accent-cyan); z-index: 1; }
+  .map-label { font-size: 13px; color: var(--text-secondary); z-index: 1; font-weight: 700; }
+
+  /* ===== BATTERY ===== */
+  .battery-bar {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .battery-icon {
+    font-size: 22px;
+  }
+  .battery-level { font-size: 14px; font-weight: 800; color: var(--accent-green); }
+
+  /* ===== PROFILE INPUT ===== */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; color: var(--text-secondary); font-weight: 800; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; padding: 16px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: 'Nunito', sans-serif;
+    font-size: 17px; font-weight: 700;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--accent-cyan); }
+
+  /* ===== VOICE STATUS ===== */
+  .voice-status {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: 14px; color: var(--text-secondary); font-weight: 700;
+    margin-top: 12px;
+  }
+  .voice-indicator { font-size: 20px; animation: voicePulse 1.5s infinite; }
+  @keyframes voicePulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ===== STATS ROW ===== */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-item {
+    background: var(--bg-card2);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-val { font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 700; color: var(--accent-cyan); }
+  .stat-lbl { font-size: 11px; color: var(--text-secondary); margin-top: 4px; font-weight: 700; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed;
+    top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 24px;
+    font-size: 14px; font-weight: 800;
+    color: var(--text-primary);
+    z-index: 9999;
+    transition: transform 0.3s;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== WARNING BANNER ===== */
+  .warning-banner {
+    background: linear-gradient(135deg, rgba(255,152,0,0.2), rgba(255,87,34,0.2));
+    border: 2px solid var(--accent-orange);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .warning-banner.visible { display: flex; }
+  .warning-icon { font-size: 28px; flex-shrink: 0; }
+  .warning-text { font-size: 16px; font-weight: 800; color: var(--accent-orange); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 0px; }
+
+  /* ===== CAREGIVER CALL BTN ===== */
+  .call-btn {
+    background: linear-gradient(135deg, #00e676, #00c853);
+    color: #111; font-weight: 900;
+    border: none; border-radius: var(--radius-lg);
+    padding: 20px; font-size: 20px;
+    width: 100%; cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: var(--glow-green);
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HOME SCREEN ===== -->
+<div id="homeScreen" class="screen active">
+  <div class="page-header">
+    <h1>🛡️ AI Smart Guardian</h1>
+    <p id="currentTime"></p>
+  </div>
+  <div class="content">
+
+    <!-- Battery -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="battery-bar">
+          <span class="battery-icon" id="batteryIcon">🔋</span>
+          <span class="battery-level" id="batteryLevel">--</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);font-weight:700;" id="gpsAccuracy">📍 GPS: Locating...</div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="card">
+      <div class="card-title">Current Status</div>
+      <div class="status-badge" id="statusBadge">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="status-text-wrap">
+          <div class="status-label">MONITORING STATUS</div>
+          <div class="status-value" id="statusValue">SAFE</div>
+        </div>
+        <div style="font-size:28px;" id="statusEmoji">✅</div>
+      </div>
+    </div>
+
+    <!-- Warning Banner -->
+    <div class="warning-banner" id="warningBanner">
+      <div class="warning-icon">⚠️</div>
+      <div class="warning-text">High fall risk detected! Please be careful.</div>
+    </div>
+
+    <!-- Start/Stop Button -->
+    <button class="btn-primary btn-start" id="monitorBtn" onclick="toggleMonitoring()">
+      <span>▶</span> Start Monitoring
+    </button>
+
+    <!-- Stats -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title">Session Stats</div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-val" id="statAlerts">0</div>
+          <div class="stat-lbl">Alerts Today</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="statTime">00:00</div>
+          <div class="stat-lbl">Monitoring Time</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Voice Status -->
+    <div class="card">
+      <div class="card-title">Voice Assistant</div>
+      <div class="voice-status" id="voiceStatus">
+        <span class="voice-indicator">🎙️</span>
+        <span id="voiceStatusText">Voice commands: Ready. Say "Help", "Emergency", or "I fell"</span>
+      </div>
+      <button class="btn-secondary" style="margin-top:12px;" onclick="startVoice()">
+        🎙️ Activate Voice Command
+      </button>
+    </div>
+
+    <!-- Manual Emergency -->
+    <button class="btn-primary btn-emergency" onclick="triggerEmergency('manual')">
+      🆘 EMERGENCY BUTTON
+    </button>
+
+  </div>
+</div>
+
+<!-- ===== MONITORING SCREEN ===== -->
+<div id="monitorScreen" class="screen">
+  <div class="page-header">
+    <h1>📡 Sensor Monitor</h1>
+    <p>Real-time accelerometer data</p>
+  </div>
+  <div class="content">
+
+    <!-- Live Accelerometer -->
+    <div class="card">
+      <div class="card-title">Accelerometer (m/s²)</div>
+      <div class="accel-grid">
+        <div class="accel-item" id="accelX">
+          <div class="accel-axis">X</div>
+          <div class="accel-val" id="valX">0.00</div>
+          <div class="accel-unit">m/s²</div>
+        </div>
+        <div class="accel-item" id="accelY">
+          <div class="accel-axis">Y</div>
+          <div class="accel-val" id="valY">9.81</div>
+          <div class="accel-unit">m/s²</div>
+        </div>
+        <div class="accel-item" id="accelZ">
+          <div class="accel-axis">Z</div>
+          <div class="accel-val" id="valZ">0.00</div>
+          <div class="accel-unit">m/s²</div>
+        </div>
+      </div>
+
+      <!-- Magnitude Bar -->
+      <div class="mag-bar-wrap">
+        <div class="mag-label">
+          <span style="font-size:12px;color:var(--text-secondary);font-weight:700;">Total Magnitude</span>
+          <span style="font-size:12px;font-weight:900;color:var(--accent-cyan);" id="magVal">9.81 m/s²</span>
+        </div>
+        <div class="mag-bar-bg">
+          <div class="mag-bar-fill" id="magBar"></div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="chart-wrap">
+        <canvas id="accelChart"></canvas>
+      </div>
+    </div>
+
+    <!-- AI Fall Prediction -->
+    <div class="card">
+      <div class="card-title">🤖 AI Fall Risk Analysis</div>
+      <div class="risk-meter">
+        <div class="risk-row">
+          <span class="risk-label">Shake Risk</span>
+          <div class="risk-bar-bg"><div class="risk-bar-fill" id="shakeBar" style="width:5%"></div></div>
+          <span class="risk-val" id="shakeVal" style="color:var(--accent-green)">5%</span>
+        </div>
+        <div class="risk-row">
+          <span class="risk-label">Tilt Risk</span>
+          <div class="risk-bar-bg"><div class="risk-bar-fill" id="tiltBar" style="width:8%"></div></div>
+          <span class="risk-val" id="tiltVal" style="color:var(--accent-green)">8%</span>
+        </div>
+        <div class="risk-row">
+          <span class="risk-label">Fall Risk</span>
+          <div class="risk-bar-bg"><div class="risk-bar-fill" id="fallRiskBar" style="width:3%"></div></div>
+          <span class="risk-val" id="fallRiskVal" style="color:var(--accent-green)">3%</span>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;background:var(--bg-card2);border-radius:12px;border:1px solid var(--border);">
+        <div style="font-size:12px;color:var(--text-secondary);font-weight:800;">AI ASSESSMENT</div>
+        <div style="font-size:15px;font-weight:800;color:var(--accent-green);margin-top:4px;" id="aiAssessment">Movement stable. No fall risk detected.</div>
+      </div>
+    </div>
+
+    <!-- Simulation -->
+    <div class="card">
+      <div class="card-title">🎮 Demo Simulation</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn-secondary btn-sim" onclick="simulateFall()">🤸 Simulate Fall</button>
+        <button class="btn-secondary btn-sim" onclick="simulateShake()">📳 Simulate Shake</button>
+        <button class="btn-secondary btn-sim" onclick="simulateUnstable()">⚡ Unstable Pattern</button>
+        <button class="btn-secondary btn-sim" onclick="resetSimulation()" style="background:var(--bg-card2);border:1px solid var(--border);">🔄 Reset</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== EMERGENCY SCREEN ===== -->
+<div id="emergencyScreen" class="screen">
+  <div class="emergency-bg">
+    <div class="emergency-icon">🚨</div>
+    <div class="emergency-title">FALL DETECTED!</div>
+    <div class="emergency-subtitle" id="emergencySubtitle">Alert sending in...</div>
+
+    <!-- Countdown Ring -->
+    <div class="countdown-ring">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle class="bg" cx="70" cy="70" r="60"/>
+        <circle class="prog" id="countdownCircle" cx="70" cy="70" r="60"/>
+      </svg>
+      <div class="countdown-num" id="countdownNum">10</div>
+    </div>
+
+    <div class="emergency-msg" id="emergencyMsg">
+      📍 Location acquired. SMS will be sent automatically if you don't respond.
+    </div>
+
+    <button class="btn-primary btn-ok" onclick="cancelEmergency()" style="max-width:360px;width:100%;">
+      ✅ I'M OKAY – Cancel Alert
+    </button>
+
+    <div style="font-size:14px;color:rgba(255,255,255,0.5);text-align:center;">
+      Tap above to cancel the emergency alert
+    </div>
+  </div>
+</div>
+
+<!-- ===== GPS SCREEN ===== -->
+<div id="gpsScreen" class="screen">
+  <div class="page-header">
+    <h1>📍 GPS Tracking</h1>
+    <p>Live location monitoring</p>
+  </div>
+  <div class="content">
+
+    <div class="card">
+      <div class="card-title">Live Location</div>
+      <div class="map-placeholder" id="mapPlaceholder">
+        <div class="map-dot"></div>
+        <div class="map-coords" id="mapCoords">Acquiring GPS...</div>
+        <div class="map-label" id="mapLabel">📡 Searching for signal</div>
+      </div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--bg-card2);border-radius:14px;padding:14px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:11px;color:var(--text-secondary);font-weight:800;">LATITUDE</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:14px;color:var(--accent-cyan);margin-top:4px;" id="gpsLat">--</div>
+        </div>
+        <div style="background:var(--bg-card2);border-radius:14px;padding:14px;border:1px solid var(--border);text-align:center;">
+          <div style="font-size:11px;color:var(--text-secondary);font-weight:800;">LONGITUDE</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:14px;color:var(--accent-cyan);margin-top:4px;" id="gpsLng">--</div>
+        </div>
+      </div>
+      <button class="btn-secondary" style="margin-top:12px;" onclick="openGoogleMaps()">
+        🗺️ Open in Google Maps
+      </button>
+    </div>
+
+    <!-- Caregiver Dashboard -->
+    <div class="card">
+      <div class="card-title">👥 Caregiver Dashboard</div>
+      <button class="call-btn" id="callCaregiverBtn" onclick="callCaregiver()">
+        📞 Call Caregiver
+      </button>
+      <button class="btn-secondary" onclick="sendTestSMS()">
+        📱 Send Test SMS to Caregiver
+      </button>
+
+      <div style="margin-top:16px;">
+        <div class="card-title">Recent Alerts</div>
+        <div id="alertsList">
+          <div style="text-align:center;color:var(--text-secondary);padding:20px;font-size:14px;">
+            No alerts yet. Monitoring in progress...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile/Settings -->
+    <div class="card">
+      <div class="card-title">⚙️ Setup & Profile</div>
+      <div class="form-group">
+        <label class="form-label">Elder's Name</label>
+        <input class="form-input" type="text" id="elderName" placeholder="Enter name..." value="User">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Caregiver Phone Number</label>
+        <input class="form-input" type="tel" id="caregiverPhone" placeholder="+91 XXXXXXXXXX" value="">
+      </div>
+      <button class="btn-primary btn-start" onclick="saveProfile()">
+        💾 Save Profile
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast"></div>
+
+<!-- ===== NAV BAR ===== -->
+<div class="nav-bar" id="navBar">
+  <div class="nav-item active" id="nav-home" onclick="showScreen('home')">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">HOME</span>
+  </div>
+  <div class="nav-item" id="nav-monitor" onclick="showScreen('monitor')">
+    <span class="nav-icon">📡</span>
+    <span class="nav-label">SENSOR</span>
+  </div>
+  <div class="nav-item" id="nav-gps" onclick="showScreen('gps')">
+    <span class="nav-icon">📍</span>
+    <span class="nav-label">GPS</span>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+const state = {
+  monitoring: false,
+  status: 'safe', // safe | unstable | fall
+  x: 0, y: 9.81, z: 0,
+  magnitude: 9.81,
+  lat: null, lng: null,
+  alerts: [],
+  monitoringTime: 0,
+  monitorTimerId: null,
+  countdownTimer: null,
+  countdownVal: 10,
+  spikeDetected: false,
+  spikeTime: 0,
+  stillTimer: null,
+  shakeHistory: [],
+  tiltHistory: [],
+  chartData: [],
+  voiceActive: false,
+  recognition: null,
+  elderName: 'User',
+  caregiverPhone: '',
+  alertsCount: 0,
+};
+
+// ===== CHART DATA =====
+const MAX_CHART_POINTS = 60;
+
+// ===== SCREEN NAVIGATION =====
+function showScreen(name) {
+  const map = { home: 'homeScreen', monitor: 'monitorScreen', emergency: 'emergencyScreen', gps: 'gpsScreen' };
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(map[name]).classList.add('active');
+
+  // Nav highlight
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + name);
+  if (navEl) navEl.classList.add('active');
+
+  // Hide nav on emergency
+  document.getElementById('navBar').style.display = name === 'emergency' ? 'none' : 'flex';
+}
+
+// ===== TIME =====
+function updateTime() {
+  const now = new Date();
+  document.getElementById('currentTime').textContent =
+    now.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'short' }) +
+    ' · ' + now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+}
+updateTime();
+setInterval(updateTime, 1000);
+
+// ===== BATTERY =====
+async function updateBattery() {
+  try {
+    const b = await navigator.getBattery();
+    const pct = Math.round(b.level * 100);
+    document.getElementById('batteryLevel').textContent = pct + '%';
+    const icon = pct > 60 ? '🔋' : pct > 20 ? '🪫' : '⚠️';
+    document.getElementById('batteryIcon').textContent = icon;
+    b.addEventListener('levelchange', updateBattery);
+  } catch(e) {
+    document.getElementById('batteryLevel').textContent = 'N/A';
+  }
+}
+updateBattery();
+
+// ===== GPS =====
+function initGPS() {
+  if (!navigator.geolocation) { showToast('❌ GPS not available'); return; }
+  navigator.geolocation.watchPosition(pos => {
+    state.lat = pos.coords.latitude.toFixed(5);
+    state.lng = pos.coords.longitude.toFixed(5);
+    const acc = Math.round(pos.coords.accuracy);
+    document.getElementById('gpsAccuracy').textContent = `📍 GPS: ±${acc}m`;
+    document.getElementById('gpsLat').textContent = state.lat;
+    document.getElementById('gpsLng').textContent = state.lng;
+    document.getElementById('mapCoords').textContent = `${state.lat}°N, ${state.lng}°E`;
+    document.getElementById('mapLabel').textContent = '🟢 GPS Active';
+  }, err => {
+    document.getElementById('gpsAccuracy').textContent = '📍 GPS: No signal';
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+}
+initGPS();
+
+function openGoogleMaps() {
+  if (state.lat && state.lng) {
+    window.open(`https://www.google.com/maps?q=${state.lat},${state.lng}`, '_blank');
+  } else {
+    showToast('⏳ GPS still acquiring...');
+  }
+}
+
+// ===== MONITORING TOGGLE =====
+function toggleMonitoring() {
+  state.monitoring = !state.monitoring;
+  const btn = document.getElementById('monitorBtn');
+  if (state.monitoring) {
+    btn.innerHTML = '<span>⏹</span> Stop Monitoring';
+    btn.className = 'btn-primary btn-stop';
+    speak('Monitoring started. I am watching for falls.');
+    showToast('✅ Monitoring Started');
+    startMonitoringTimer();
+    requestAccelerometer();
+  } else {
+    btn.innerHTML = '<span>▶</span> Start Monitoring';
+    btn.className = 'btn-primary btn-start';
+    speak('Monitoring stopped.');
+    showToast('⏹ Monitoring Stopped');
+    clearInterval(state.monitorTimerId);
+    setStatus('safe');
+  }
+}
+
+function startMonitoringTimer() {
+  state.monitoringTime = 0;
+  clearInterval(state.monitorTimerId);
+  state.monitorTimerId = setInterval(() => {
+    state.monitoringTime++;
+    const m = String(Math.floor(state.monitoringTime / 60)).padStart(2, '0');
+    const s = String(state.monitoringTime % 60).padStart(2, '0');
+    document.getElementById('statTime').textContent = m + ':' + s;
+  }, 1000);
+}
+
+// ===== ACCELEROMETER =====
+function requestAccelerometer() {
+  // Try DeviceMotion API
+  if (typeof DeviceMotionEvent !== 'undefined') {
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then(r => {
+        if (r === 'granted') window.addEventListener('devicemotion', handleMotion);
+        else startSimulatedMotion();
+      }).catch(() => startSimulatedMotion());
+    } else {
+      window.addEventListener('devicemotion', handleMotion);
+    }
+  } else {
+    startSimulatedMotion();
+  }
+}
+
+function handleMotion(e) {
+  if (!state.monitoring) return;
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  updateAccelValues(a.x || 0, a.y || 9.81, a.z || 0);
+}
+
+let simInterval = null;
+function startSimulatedMotion() {
+  clearInterval(simInterval);
+  simInterval = setInterval(() => {
+    if (!state.monitoring) return;
+    const noise = () => (Math.random() - 0.5) * 0.4;
+    updateAccelValues(noise(), 9.81 + noise(), noise());
+  }, 100);
+}
+
+function updateAccelValues(x, y, z) {
+  state.x = x; state.y = y; state.z = z;
+  state.magnitude = Math.sqrt(x*x + y*y + z*z);
+
+  // Update UI
+  document.getElementById('valX').textContent = x.toFixed(2);
+  document.getElementById('valY').textContent = y.toFixed(2);
+  document.getElementById('valZ').textContent = z.toFixed(2);
+  document.getElementById('magVal').textContent = state.magnitude.toFixed(2) + ' m/s²';
+
+  // Magnitude bar (0–30 m/s² range)
+  const pct = Math.min(100, (state.magnitude / 30) * 100);
+  const bar = document.getElementById('magBar');
+  bar.style.width = pct + '%';
+  bar.className = 'mag-bar-fill' + (state.magnitude > 20 ? ' danger' : state.magnitude > 15 ? ' warn' : '');
+
+  // Spike indicators
+  const spike = state.magnitude > 20;
+  ['accelX','accelY','accelZ'].forEach(id => {
+    document.getElementById(id).classList.toggle('spike', spike && state.magnitude > 20);
+  });
+
+  // Chart
+  updateChart(state.magnitude);
+
+  // Fall detection
+  detectFall(state.magnitude);
+
+  // AI prediction
+  updateAIPrediction(x, y, z, state.magnitude);
+}
+
+// ===== CHART =====
+let chartCanvas, chartCtx;
+function initChart() {
+  chartCanvas = document.getElementById('accelChart');
+  chartCtx = chartCanvas.getContext('2d');
+  chartCanvas.width = chartCanvas.offsetWidth;
+  chartCanvas.height = chartCanvas.offsetHeight;
+}
+initChart();
+window.addEventListener('resize', initChart);
+
+function updateChart(val) {
+  state.chartData.push(val);
+  if (state.chartData.length > MAX_CHART_POINTS) state.chartData.shift();
+  if (!chartCtx) return;
+  const w = chartCanvas.width, h = chartCanvas.height;
+  chartCtx.clearRect(0, 0, w, h);
+
+  // Grid
+  chartCtx.strokeStyle = 'rgba(30,144,255,0.1)';
+  chartCtx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const y = (h / 4) * i;
+    chartCtx.beginPath(); chartCtx.moveTo(0, y); chartCtx.lineTo(w, y); chartCtx.stroke();
+  }
+
+  // Danger threshold line (20 m/s²)
+  const dangerY = h - (20 / 30) * h;
+  chartCtx.strokeStyle = 'rgba(255,23,68,0.3)';
+  chartCtx.setLineDash([4, 4]);
+  chartCtx.beginPath(); chartCtx.moveTo(0, dangerY); chartCtx.lineTo(w, dangerY); chartCtx.stroke();
+  chartCtx.setLineDash([]);
+
+  // Line
+  if (state.chartData.length < 2) return;
+  const step = w / (MAX_CHART_POINTS - 1);
+  chartCtx.beginPath();
+  chartCtx.strokeStyle = '#00d4ff';
+  chartCtx.lineWidth = 2;
+  chartCtx.shadowColor = '#00d4ff';
+  chartCtx.shadowBlur = 6;
+  state.chartData.forEach((v, i) => {
+    const x = i * step;
+    const y = h - Math.min(1, v / 30) * h;
+    i === 0 ? chartCtx.moveTo(x, y) : chartCtx.lineTo(x, y);
+  });
+  chartCtx.stroke();
+  chartCtx.shadowBlur = 0;
+}
+
+// ===== FALL DETECTION =====
+function detectFall(mag) {
+  if (state.status === 'fall') return;
+
+  if (mag > 20 && !state.spikeDetected) {
+    state.spikeDetected = true;
+    state.spikeTime = Date.now();
+    // Wait 3.5s, then check if still
+    clearTimeout(state.stillTimer);
+    state.stillTimer = setTimeout(() => {
+      const elapsed = (Date.now() - state.spikeTime) / 1000;
+      if (state.spikeDetected && state.magnitude < 11) {
+        // Still after spike = fall!
+        triggerEmergency('fall');
+      }
+      state.spikeDetected = false;
+    }, 3500);
+  }
+
+  if (state.spikeDetected && Date.now() - state.spikeTime > 500 && mag > 20) {
+    state.spikeTime = Date.now(); // reset timer if still high
+  }
+}
+
+// ===== AI PREDICTION =====
+function updateAIPrediction(x, y, z, mag) {
+  // Track shake history
+  state.shakeHistory.push(mag);
+  if (state.shakeHistory.length > 30) state.shakeHistory.shift();
+
+  // Track tilt
+  const tilt = Math.abs(Math.atan2(x, z) * 180 / Math.PI);
+  state.tiltHistory.push(tilt);
+  if (state.tiltHistory.length > 30) state.tiltHistory.shift();
+
+  // Shake risk: variance in magnitude
+  const shakeMean = state.shakeHistory.reduce((a,b)=>a+b,0) / state.shakeHistory.length;
+  const shakeVar = state.shakeHistory.reduce((s,v)=>s+Math.pow(v-shakeMean,2),0) / state.shakeHistory.length;
+  const shakeRisk = Math.min(100, Math.round(shakeVar * 8));
+
+  // Tilt risk
+  const tiltMean = state.tiltHistory.reduce((a,b)=>a+b,0) / state.tiltHistory.length;
+  const tiltRisk = Math.min(100, Math.round(tiltMean * 1.2));
+
+  // Overall fall risk
+  const fallRisk = Math.min(100, Math.round((shakeRisk * 0.5 + tiltRisk * 0.3 + Math.max(0, mag - 10) * 3)));
+
+  // Update bars
+  updateRiskBar('shakeBar', 'shakeVal', shakeRisk);
+  updateRiskBar('tiltBar', 'tiltVal', tiltRisk);
+  updateRiskBar('fallRiskBar', 'fallRiskVal', fallRisk);
+
+  // Assessment
+  let assessment, color;
+  if (fallRisk > 70) {
+    assessment = '🔴 HIGH RISK! Unstable movement detected.';
+    color = 'var(--accent-red)';
+    setStatus('unstable');
+    document.getElementById('warningBanner').classList.add('visible');
+  } else if (fallRisk > 40) {
+    assessment = '🟡 Moderate instability. Monitor closely.';
+    color = 'var(--accent-orange)';
+    setStatus('unstable');
+    document.getElementById('warningBanner').classList.add('visible');
+  } else {
+    assessment = '🟢 Movement stable. No fall risk detected.';
+    color = 'var(--accent-green)';
+    if (state.status !== 'fall') setStatus('safe');
+    document.getElementById('warningBanner').classList.remove('visible');
+  }
+  const el = document.getElementById('aiAssessment');
+  el.textContent = assessment;
+  el.style.color = color;
+}
+
+function updateRiskBar(barId, valId, pct) {
+  const bar = document.getElementById(barId);
+  const val = document.getElementById(valId);
+  bar.style.width = pct + '%';
+  bar.style.background = pct > 70 ? 'var(--accent-red)' : pct > 40 ? 'var(--accent-orange)' : 'var(--accent-green)';
+  val.textContent = pct + '%';
+  val.style.color = pct > 70 ? 'var(--accent-red)' : pct > 40 ? 'var(--accent-orange)' : 'var(--accent-green)';
+}
+
+// ===== STATUS =====
+function setStatus(s) {
+  if (state.status === 'fall' && s !== 'safe') return;
+  state.status = s;
+  const badge = document.getElementById('statusBadge');
+  const dot = document.getElementById('statusDot');
+  const val = document.getElementById('statusValue');
+  const emoji = document.getElementById('statusEmoji');
+  badge.className = 'status-badge' + (s !== 'safe' ? ' ' + s : '');
+  dot.className = 'status-dot' + (s !== 'safe' ? ' ' + s : '');
+  val.className = 'status-value' + (s !== 'safe' ? ' ' + s : '');
+  const map = { safe: ['SAFE','✅'], unstable: ['UNSTABLE','⚠️'], fall: ['FALL DETECTED','🚨'] };
+  val.textContent = map[s][0];
+  emoji.textContent = map[s][1];
+}
+
+// ===== EMERGENCY =====
+function triggerEmergency(source) {
+  if (state.status === 'fall' && source !== 'manual') return;
+  state.status = 'fall';
+  setStatus('fall');
+  state.alertsCount++;
+  document.getElementById('statAlerts').textContent = state.alertsCount;
+  speak('Fall detected! Sending emergency alert in 10 seconds. Tap I am okay to cancel.');
+  showScreen('emergency');
+  startCountdown();
+
+  const loc = state.lat ? `${state.lat},${state.lng}` : 'Unknown';
+  logAlert(source === 'manual' ? 'Manual Emergency' : 'Fall Detected', loc, 'fall');
+}
+
+function startCountdown() {
+  state.countdownVal = 10;
+  updateCountdown(10);
+  clearInterval(state.countdownTimer);
+  state.countdownTimer = setInterval(() => {
+    state.countdownVal--;
+    updateCountdown(state.countdownVal);
+    if (state.countdownVal <= 0) {
+      clearInterval(state.countdownTimer);
+      sendEmergencySMS();
+    }
+  }, 1000);
+}
+
+function updateCountdown(n) {
+  document.getElementById('countdownNum').textContent = n;
+  // Circle: circumference = 2 * π * 60 ≈ 377
+  const offset = 377 * (1 - n / 10);
+  document.getElementById('countdownCircle').style.strokeDashoffset = offset;
+  document.getElementById('emergencySubtitle').textContent = n > 0 ? `Sending alert in ${n}s...` : 'Sending SMS now!';
+}
+
+function cancelEmergency() {
+  clearInterval(state.countdownTimer);
+  setStatus('safe');
+  speak('Alert cancelled. Monitoring resumed.');
+  showToast('✅ Alert Cancelled');
+  logAlert('Alert Cancelled', state.lat ? `${state.lat},${state.lng}` : 'N/A', 'cancel');
+  showScreen('home');
+  document.getElementById('warningBanner').classList.remove('visible');
+}
+
+// ===== SMS =====
+function sendEmergencySMS() {
+  const phone = state.caregiverPhone || document.getElementById('caregiverPhone').value;
+  const name = state.elderName || document.getElementById('elderName').value || 'User';
+  const loc = (state.lat && state.lng)
+    ? `https://www.google.com/maps?q=${state.lat},${state.lng}`
+    : 'Location unavailable';
+  const msg = `🚨 Emergency! ${name} has fallen. Location: ${loc}`;
+
+  // Try to open SMS app (works on mobile)
+  const smsURL = `sms:${phone}?body=${encodeURIComponent(msg)}`;
+  window.open(smsURL, '_blank');
+
+  document.getElementById('emergencyMsg').textContent =
+    `📱 SMS sent to caregiver! Message: "${msg.slice(0,80)}..."`;
+  speak('Emergency alert sent. Help is on the way.');
+  showToast('📱 Emergency SMS Sent!');
+}
+
+function sendTestSMS() {
+  const phone = document.getElementById('caregiverPhone').value;
+  if (!phone) { showToast('⚠️ Enter caregiver phone first'); return; }
+  const name = document.getElementById('elderName').value || 'User';
+  const msg = `🟢 Test from AI Smart Guardian. ${name} is safe. System is active.`;
+  window.open(`sms:${phone}?body=${encodeURIComponent(msg)}`, '_blank');
+  showToast('📱 Test SMS Sent!');
+}
+
+function callCaregiver() {
+  const phone = document.getElementById('caregiverPhone').value;
+  if (!phone) { showToast('⚠️ Enter caregiver phone first'); return; }
+  window.open('tel:' + phone);
+}
+
+// ===== SIMULATION =====
+function simulateFall() {
+  showToast('🎮 Simulating fall detection...');
+  // Spike
+  updateAccelValues(15, 25, 18); // >20 magnitude
+  setTimeout(() => {
+    updateAccelValues(0.2, 9.81, 0.1); // still
+    setTimeout(() => triggerEmergency('fall'), 3500);
+  }, 500);
+}
+
+function simulateShake() {
+  if (!state.monitoring) { showToast('⚠️ Start monitoring first'); return; }
+  let count = 0;
+  const iv = setInterval(() => {
+    const r = () => (Math.random() - 0.5) * 6;
+    updateAccelValues(r(), 9.81 + r(), r());
+    if (++count > 20) clearInterval(iv);
+  }, 100);
+}
+
+function simulateUnstable() {
+  if (!state.monitoring) { showToast('⚠️ Start monitoring first'); return; }
+  let count = 0;
+  const iv = setInterval(() => {
+    const r = () => (Math.random() - 0.5) * 4;
+    updateAccelValues(r() + 2, 9.81 + r() + 1, r() + 1);
+    if (++count > 40) clearInterval(iv);
+  }, 150);
+}
+
+function resetSimulation() {
+  state.shakeHistory = [];
+  state.tiltHistory = [];
+  state.spikeDetected = false;
+  updateRiskBar('shakeBar', 'shakeVal', 5);
+  updateRiskBar('tiltBar', 'tiltVal', 8);
+  updateRiskBar('fallRiskBar', 'fallRiskVal', 3);
+  setStatus('safe');
+  document.getElementById('warningBanner').classList.remove('visible');
+  showToast('🔄 Simulation Reset');
+}
+
+// ===== VOICE =====
+function startVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('❌ Voice not supported in this browser');
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recog = new SR();
+  recog.continuous = true;
+  recog.interimResults = false;
+  recog.lang = 'en-IN';
+
+  recog.onstart = () => {
+    state.voiceActive = true;
+    document.getElementById('voiceStatusText').textContent = '🔴 Listening... Say "Help", "Emergency", or "I fell"';
+    showToast('🎙️ Voice Active - Listening...');
+  };
+  recog.onresult = (e) => {
+    const text = e.results[e.results.length - 1][0].transcript.toLowerCase();
+    document.getElementById('voiceStatusText').textContent = `Heard: "${text}"`;
+    if (text.includes('help') || text.includes('emergency') || text.includes('fell') || text.includes('call someone')) {
+      triggerEmergency('voice');
+    } else if (text.includes('stop') || text.includes('cancel') || text.includes('okay') || text.includes('ok')) {
+      cancelEmergency();
+    }
+  };
+  recog.onerror = () => {
+    document.getElementById('voiceStatusText').textContent = '❌ Voice error. Tap to retry.';
+    state.voiceActive = false;
+  };
+  recog.onend = () => {
+    state.voiceActive = false;
+    document.getElementById('voiceStatusText').textContent = '⚫ Voice stopped. Tap to restart.';
+  };
+  state.recognition = recog;
+  recog.start();
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = 0.9; utt.pitch = 1.0; utt.volume = 1.0;
+  window.speechSynthesis.speak(utt);
+}
+
+// ===== ALERT LOG =====
+function logAlert(type, location, category) {
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  const dateStr = now.toLocaleDateString('en-IN', { day:'numeric', month:'short' });
+  state.alerts.unshift({ type, location, category, time: timeStr, date: dateStr });
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alertsList');
+  if (state.alerts.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:20px;font-size:14px;">No alerts yet.</div>';
+    return;
+  }
+  list.innerHTML = state.alerts.slice(0, 10).map(a => {
+    const icons = { fall: '🚨', pred: '⚠️', cancel: '✅', manual: '🆘' };
+    const icon = icons[a.category] || '📋';
+    const cat = a.category === 'cancel' ? 'cancel' : a.category === 'pred' ? 'pred' : 'fall';
+    return `<div class="alert-item">
+      <div class="alert-icon-wrap ${cat}">${icon}</div>
+      <div class="alert-info">
+        <div class="alert-type ${cat}">${a.type}</div>
+        <div class="alert-time">${a.date} · ${a.time}</div>
+        <div class="alert-loc">📍 ${a.location}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== PROFILE =====
+function saveProfile() {
+  state.elderName = document.getElementById('elderName').value;
+  state.caregiverPhone = document.getElementById('caregiverPhone').value;
+  showToast('✅ Profile Saved!');
+  // Persist in localStorage (if available in env)
+  try {
+    localStorage.setItem('guardian_name', state.elderName);
+    localStorage.setItem('guardian_phone', state.caregiverPhone);
+  } catch(e) {}
+}
+
+function loadProfile() {
+  try {
+    const name = localStorage.getItem('guardian_name');
+    const phone = localStorage.getItem('guardian_phone');
+    if (name) { document.getElementById('elderName').value = name; state.elderName = name; }
+    if (phone) { document.getElementById('caregiverPhone').value = phone; state.caregiverPhone = phone; }
+  } catch(e) {}
+}
+loadProfile();
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ===== START =====
+// Begin GPS immediately
+// Start simulated motion data (idle noise)
+startSimulatedMotion();
+</script>
+</body>
+</html>
